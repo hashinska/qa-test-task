@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker'
 import loginPage from '../pageobjects/login.page.js'
 import inventoryPage from '../pageobjects/inventory.page.js'
 import cartPage from '../pageobjects/cart.page.js'
@@ -7,31 +8,30 @@ describe('Checkout Tests', () => {
     
     beforeEach(async () => {
         await loginPage.open()
-        await browser.execute('window.localStorage.clear()')
-        await browser.refresh()
         await loginPage.login('standard_user', 'secret_sauce')
     })
 
     it('TC8: should complete a purchase successfully', async () => {
-        await inventoryPage.btnAddToCartBackpack.click()
-        await inventoryPage.cartIcon.click()
-        
-        await cartPage.btnCheckout.waitForClickable()
-        await cartPage.btnCheckout.click()
+        const firstName = faker.person.firstName()
+        const lastName = faker.person.lastName()
+        // постал код - 5 рандомних чисел.
+        const postalCode = String(Math.floor(10000 + Math.random() * 90000))
 
-        await checkoutPage.inputFirstName.setValue('Oleksandr')
-        await checkoutPage.inputLastName.setValue('Muchak')
-        await checkoutPage.inputPostalCode.setValue('29000')
-        await checkoutPage.btnContinue.click()
+        await inventoryPage.addBackpackToCart()
+        await inventoryPage.openCart()
+        await cartPage.clickCheckout()
 
-        await checkoutPage.btnFinish.waitForClickable()
-        await checkoutPage.btnFinish.click()
+        await checkoutPage.fillForm(firstName, lastName, postalCode)
+        await checkoutPage.finish()
+
         await expect(checkoutPage.completeHeader).toHaveText('Thank you for your order!')
     })
 
-    it('TC9: checkout with empty cart redirects to form', async () => {
-        await inventoryPage.cartIcon.click()
-        await cartPage.btnCheckout.click()
-        await expect(browser).toHaveUrl(expect.stringContaining('/checkout-step-one.html')) 
+    it('TC9: should show error when checkout with empty cart (BUG-001)', async () => {
+        await inventoryPage.openCart()
+        await cartPage.clickCheckout()
+
+        await expect(loginPage.errorContainer).toBeDisplayed()
+        await expect(loginPage.errorContainer).toHaveText(expect.stringContaining('Cart is empty'))
     })
 })

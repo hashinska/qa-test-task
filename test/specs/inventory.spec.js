@@ -5,24 +5,18 @@ describe('Inventory Tests', () => {
     
     beforeEach(async () => {
         await loginPage.open()
-        await browser.execute('window.localStorage.clear()')
-        await browser.refresh()
         await loginPage.login('standard_user', 'secret_sauce')
     })
 
     it('TC4: should logout successfully', async () => {
-        await inventoryPage.btnMenu.click()
-        await inventoryPage.btnLogout.waitForClickable()
-        await inventoryPage.btnLogout.click()
+        await inventoryPage.logout()
         await expect(browser).toHaveUrl('https://www.saucedemo.com/')
         await expect(loginPage.btnSubmit).toBeDisplayed()
     })
 
     it('TC5: should save the cart after logout', async () => {
-        await inventoryPage.btnAddToCartBackpack.click()
-        await inventoryPage.btnMenu.click()
-        await inventoryPage.btnLogout.waitForClickable()
-        await inventoryPage.btnLogout.click()
+        await inventoryPage.addBackpackToCart()
+        await inventoryPage.logout()
         await loginPage.login('standard_user', 'secret_sauce')
         await expect(inventoryPage.cartBadge).toHaveText('1')
     })
@@ -36,14 +30,14 @@ describe('Inventory Tests', () => {
         ]
 
         for (const option of sortOptions) {
-            await inventoryPage.sortDropdown.selectByAttribute('value', option.value)
+            await inventoryPage.sortBy(option.value)
             
             if (option.type === 'price') {
-                const prices = await Promise.all(await inventoryPage.itemPrices.map(async (el) => parseFloat((await el.getText()).replace('$', ''))))
+                const prices = await inventoryPage.getPricesArray()
                 const sortedPrices = [...prices].sort((a, b) => option.value === 'lohi' ? a - b : b - a)
                 expect(prices).toEqual(sortedPrices)
             } else {
-                const names = await Promise.all(await inventoryPage.itemNames.map(async (el) => await el.getText()))
+                const names = await inventoryPage.getNamesArray()
                 const sortedNames = [...names].sort()
                 if (option.value === 'za') sortedNames.reverse()
                 expect(names).toEqual(sortedNames)
@@ -51,9 +45,23 @@ describe('Inventory Tests', () => {
         }
     })
 
-    it('TC7: should verify footer social links exist', async () => {
-        await expect(inventoryPage.linkTwitter).toBeDisplayed()
-        await expect(inventoryPage.linkFacebook).toBeDisplayed()
-        await expect(inventoryPage.linkLinkedIn).toBeDisplayed()
+    it('TC7: Twitter link opens in a new tab', async () => {
+        const originalWindow = await browser.getWindowHandle()
+
+        await inventoryPage.clickTwitterLink()
+        await browser.pause(1500)
+
+        // перевіряємо що нова вкладка відкрилась
+        const allWindows = await browser.getWindowHandles()
+        expect(allWindows.length).toBe(2)
+
+        // перемикаємось і одразу читаємо URL (Twitter може автоматично закрити вкладку)
+        const newWindow = allWindows.find(w => w !== originalWindow)
+        await browser.switchToWindow(newWindow)
+        // Twitter редіректить на x.com після зміни назви, тому висталений фільтр twitter або xcom
+        const currentUrl = await browser.getUrl()
+        expect(currentUrl).toMatch(/x\.com|twitter\.com/)
+
+        await browser.switchToWindow(originalWindow)
     })
 })

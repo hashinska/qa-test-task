@@ -1,4 +1,3 @@
-import { $ } from '@wdio/globals'
 import Page from './page.js';
 
 class LoginPage extends Page {
@@ -7,7 +6,6 @@ class LoginPage extends Page {
     get btnSubmit () { return $('[data-test="login-button"]'); }
     get errorContainer () { return $('[data-test="error"]'); }
 
-    // Використовуємо метод батьківського класу Page
     open () {
         return super.open('');
     }

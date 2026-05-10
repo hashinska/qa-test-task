@@ -4,8 +4,6 @@ describe('Authentication Tests', () => {
     
     beforeEach(async () => {
         await loginPage.open()
-        await browser.execute('window.localStorage.clear()')
-        await browser.refresh()
     })
 
     it('TC1: should login with valid credentials', async () => {
